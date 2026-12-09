@@ -1,0 +1,253 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#b6cea9;--dim:#82977b;--edge:#38493f;--bg:#0a1011;--frame-width:min(100vw,56.25dvh);--frame-height:calc(var(--frame-width) * 16 / 9)}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#060b0c;color:var(--ink);font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
+main,.pond-intro{width:var(--frame-width);height:var(--frame-height)}
+main{position:relative;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;isolation:isolate}
+main[hidden],.pond-intro[hidden]{display:none}
+main:fullscreen{width:var(--frame-width);height:var(--frame-height);margin:auto}
+main::backdrop{background:#060b0c}
+header,footer{background:var(--bg);padding:7px clamp(9px,2vw,30px)}
+header{display:flex;justify-content:space-between;gap:12px;align-items:center;padding-top:max(7px,env(safe-area-inset-top));border-bottom:1px solid var(--edge)}
+footer{max-height:calc(var(--frame-height) * .42);overflow:auto;border-top:1px solid var(--edge);padding-bottom:max(9px,env(safe-area-inset-bottom))}
+header h1{font:inherit;margin:0;color:#e2ebd6;white-space:nowrap}
+.display-controls{display:flex;align-items:center;gap:clamp(6px,2vw,18px)}
+#fullscreen-toggle{padding:1px 2px;color:var(--ink)}
+#fullscreen-toggle[hidden]{display:none}
+.readout{color:var(--ink);white-space:nowrap;text-align:right}
+.viewport{position:relative;min-height:0;overflow:hidden;background:#172834}
+canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab;image-rendering:pixelated}
+canvas:active{cursor:grabbing}
+#air-ink{pointer-events:none;image-rendering:auto;cursor:default;z-index:1}
+#air-ink[data-pointer-ink="true"]{pointer-events:auto;cursor:crosshair}
+#pen-cursor{position:absolute;z-index:2;width:32px;height:32px;border:2px solid #fff5c9;border-radius:50%;box-shadow:0 0 0 1.5px #172133d9,inset 0 0 0 1px #172133bc;transform:translate(-50%,-50%);pointer-events:none}
+#pen-cursor::before,#pen-cursor::after{content:"";position:absolute;left:50%;top:50%;background:#fff5c9;box-shadow:0 0 0 1px #172133c7;transform:translate(-50%,-50%)}
+#pen-cursor::before{width:13px;height:2px}
+#pen-cursor::after{width:2px;height:13px}
+#pen-cursor[data-lost="true"]{opacity:.65;border-style:dashed}
+#pen-cursor[data-drawing="true"]{width:15px;height:15px;border-color:#ffdb83;background:#ffce5326}
+#pen-cursor[data-drawing="true"]::before{width:4px;height:4px;border-radius:50%}
+#pen-cursor[data-drawing="true"]::after{display:none}
+.ink-controls{display:inline-flex;gap:6px;align-items:center}
+.ink-controls[hidden]{display:none}
+.ink-controls button:disabled{opacity:.42;cursor:default}
+.viewport::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0508092e 0 1px,transparent 1px 4px),radial-gradient(ellipse at center,transparent 53%,#03080c57 100%)}
+.viewport:not([data-scene="stillwater"])::after{opacity:.52}
+.command-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{display:flex;flex-wrap:wrap;gap:1px 8px;color:var(--dim)}
+button{background:transparent;border:0;color:inherit;padding:5px 2px;font:inherit;cursor:pointer;white-space:nowrap}
+button:hover{color:#f0ffd8}
+button[aria-pressed=true]{color:#e2fac2;text-decoration:underline;text-underline-offset:3px}
+button:focus-visible{outline:1px solid #bed7a8;outline-offset:1px}
+.hint{margin:2px 0 0;color:var(--dim)}
+#scenery{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--edge);padding:3px}
+.scene-control{display:flex;align-items:center;gap:5px}
+#camera-toggle{color:#e2fac2}
+#camera-toggle:disabled{opacity:.6;cursor:wait}
+#camera-status{margin:3px 0 0;color:#c5d9b4}
+#camera-status:empty{display:none}
+.camera-view{position:absolute;z-index:1;right:10px;bottom:10px;margin:0;width:146px;aspect-ratio:4/3;border:1px solid #acc09a;background:var(--bg);overflow:hidden}
+.camera-view video,.camera-view img{display:block;width:100%;height:100%;transform:scaleX(-1);object-fit:fill}
+.camera-view [hidden]{display:none}
+.finger{position:absolute;width:8px;height:8px;background:#e6ffc4;border:1px solid #132022;transform:translate(-50%,-50%);pointer-events:none}
+@media(max-width:470px){body{font-size:11px}.command-line{gap:2px 9px}.camera-view{width:109px}}
+ 
+.pond-intro{position:relative;isolation:isolate;display:grid;place-items:center;overflow:hidden;background:#102a28 url("Stillwater%20Portrait%20Pond.jpg?v=2") center / 100% 100% no-repeat;color:#f6efe0;touch-action:none}
+.pond-intro canvas{inset:0;image-rendering:auto;pointer-events:none}
+.pond-intro canvas[hidden]{display:none}
+@media (prefers-reduced-motion: reduce){.pond-intro #intro-water{display:none}}
+.pond-intro::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 39%,#030c13a8 0,#030c1300 calc(var(--frame-width) * .46))}
+.pond-intro .pond-title,.pond-intro #visit-menu{z-index:1}
+.pond-title{position:relative;text-align:center;padding:24px;transform:translateY(calc(var(--frame-height) * -.07));pointer-events:none;text-shadow:0 3px 30px #061814}
+.pond-title h1{margin:0;font:400 clamp(34px,calc(var(--frame-width) * .155),112px)/.94 "Baskerville",Georgia,serif;letter-spacing:-.065em}
+.pond-title p{margin:20px 0 26px;font:400 clamp(16px,calc(var(--frame-width) * .058),32px)/1.25 "Baskerville",Georgia,serif}
+.pond-title button{pointer-events:auto;border:1px solid #d7e2b999;border-radius:30px;padding:9px 17px;background:#0b241fd9;color:#f6efe0;letter-spacing:.06em}
+.pond-title button:hover{background:#294a3d}
+
+main header{background:var(--bg)}
+main footer{background:linear-gradient(115deg,#272e27ed,#141e21f0)}
+main button:not(header button),main select,.pond-title button,.glass-panel button{
+ background:linear-gradient(135deg,#e4c6cb42,#9baea025 45%,#e8d4b33a);
+ border:1px solid #e9e3c881;border-radius:16px;padding:5px 10px;
+ box-shadow:inset 0 1px 2px #fff5,inset 0 -1px 2px #a7c0b536,0 2px 6px #08151255;
+ color:#f7efdf;
+}
+main button:not(header button)[aria-pressed="true"]{background:#d6a8ae55;text-decoration:none}
+.glass-panel{width:min(420px,calc(var(--frame-width) - 24px));max-height:calc(var(--frame-height) * .85);overflow:auto;border:1px solid #edddc58f;border-radius:24px;padding:20px;color:#fff7e9;
+ background:linear-gradient(125deg,#273c36ed,#302b31ec),url("Stillwater%20Crystal%20Pond.jpg") right bottom/cover;
+ box-shadow:inset 0 1px 3px #fff7,0 18px 65px #0008;backdrop-filter:blur(20px)}
+.glass-panel::backdrop{background:#07131070;backdrop-filter:blur(4px)}
+.glass-panel h2{font:400 28px Baskerville,Georgia,serif;margin:0}
+.panel-head,.glass-row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.glass-panel form{margin:0 0 12px}
+.glass-panel label{display:block;margin:7px 0}
+.glass-panel label[hidden],.glass-panel iframe[hidden]{display:none}
+.glass-panel input,.glass-panel select{font:inherit;color:inherit;background:#0b1819b5;border:1px solid #d7dccc66;border-radius:8px;padding:7px;max-width:100%}
+.glass-panel input[type="url"]{display:block;width:100%;margin-top:4px}
+.glass-panel iframe{width:100%;height:152px;border:0;border-radius:12px;margin:6px 0}
+.glass-panel a{color:#e9dbbb}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin-top:8px}
+.calendar-grid button{padding:4px 0;position:relative}
+.calendar-grid [aria-pressed=true]{background:#d5a6ad68;text-decoration:none}
+.calendar-grid .has-tasks{border-bottom:2px solid #edb7c1}
+#task-list{list-style:none;padding:0;margin:0}
+#task-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
+#task-list input{margin-right:7px}
+#task-list label:has(:checked){text-decoration:line-through;opacity:.7}
+#task-form input{min-width:0;flex:1}
+
+.widget-dock{position:absolute;top:12px;right:12px;z-index:3;width:clamp(135px,20vw,220px);max-height:calc(100% - 132px);overflow:auto;display:grid;gap:7px;color:#fff4e7}
+.widget-dock article{display:grid;gap:5px;padding:9px;border:1px solid #e4e9d57d;border-radius:15px;background:linear-gradient(112deg,#1c342eea,#503c46bc),url("Stillwater%20Crystal%20Pond.jpg") right center/cover;backdrop-filter:blur(15px);box-shadow:inset 0 1px 2px #fff4;overflow-wrap:anywhere}
+.widget-dock article[hidden],.widget-dock iframe[hidden],.widget-dock span[hidden]{display:none}
+.widget-dock button{justify-self:start;text-align:left}
+.widget-dock iframe{width:100%;height:152px;border:0;border-radius:12px}
+.writing-panel{width:min(650px,calc(100% - 24px))}
+.writing-sheet{padding:clamp(12px,4vw,30px);border-radius:10px;color:#46362f;background:repeating-linear-gradient(0deg,#6d584310 0 1px,transparent 1px 4px),radial-gradient(ellipse at top left,var(--paper-light,#fff9ed),var(--paper-dark,#e8d8b9));box-shadow:inset 0 0 28px #7f503827}
+.writing-sheet[data-paper="vintage"]{--paper-light:#fff0c9;--paper-dark:#d6ac75}
+.writing-sheet[data-paper="rose"]{--paper-light:#fff3ef;--paper-dark:#e8bcc5}
+.writing-sheet[data-paper="sage"]{--paper-light:#f2f7e8;--paper-dark:#bacaac}
+.writing-sheet[data-paper="lilac"]{--paper-light:#fbf5ff;--paper-dark:#d5c3e3}
+.writing-sheet input,.writing-sheet textarea{display:block;width:100%;color:inherit;background:transparent;border:0;font:inherit}
+.writing-sheet input{font-size:1.35em;border-bottom:1px solid #63503d38;border-radius:0;padding:4px 0;margin-bottom:10px}
+.writing-sheet textarea{padding:0;resize:vertical;line-height:1.65;min-height:180px}
+.writing-panel[data-kind="journal"] .writing-sheet{font:19px Georgia,serif}
+.writing-panel[data-kind="poetry"] .writing-sheet,.poetry-mini{font:25px "Snell Roundhand","Apple Chancery","Segoe Script",cursive}
+.poetry-mini{font-size:12px;padding:9px;max-height:190px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35}
+.poetry-mini strong{display:block;font-size:14px}
+@media(max-width:520px){.widget-dock{right:6px;top:6px;width:140px}.widget-dock article{padding:6px}}
+
+.widget-dock{width:max-content;max-width:calc(100% - 24px);justify-items:end}
+.widget-dock article{width:clamp(220px,29vw,320px);max-width:calc(var(--frame-width) - 30px);min-width:155px;min-height:85px;max-height:65vh;resize:both;overflow:auto;align-content:start;padding:12px 14px}
+.widget-week{padding-left:17px;margin:0;display:grid;gap:5px}
+.widget-week .task-done{text-decoration:line-through;opacity:.68}
+main footer button,main footer select{padding:7px 11px;min-height:35px;font-size:13px}
+.glass-panel button{min-height:38px;padding:7px 13px;font-size:14px}
+.glass-panel .panel-head button{min-width:44px;min-height:44px;font-size:24px;line-height:1}
+.glass-panel select[id$="-entries"]{min-width:0;flex:1}
+@media(max-width:520px){.widget-dock article{width:min(235px,57vw)}main footer button,main footer select{padding:5px 8px;font-size:12px}}
+
+.widget-entries{display:grid;gap:6px}
+.widget-entries button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.widget-entries .poetry-mini{max-height:none}
+main .widget-entries .poetry-mini > button{
+ display:block;background:none;border:0;border-radius:0;box-shadow:none;
+ padding:0;margin:0 0 4px;color:inherit;font:inherit;text-align:left;
+}
+main .widget-entries .poetry-mini > button:hover{text-decoration:underline;text-underline-offset:3px}
+main .widget-entries .poetry-mini > button:focus-visible{outline-color:currentColor}
+#watch-items{list-style:none;padding:0}
+#watch-items li{display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
+#watch-items input[type="checkbox"]{margin-right:8px}
+#watch-items label:has(:checked){text-decoration:line-through;opacity:.7}
+#watch-form input{min-width:0;flex:1}
+
+main header,.command-line,.glass-panel,.widget-dock,#camera-status,.hint,.pond-title{text-transform:lowercase}
+button,select,option,input::placeholder,textarea::placeholder{text-transform:lowercase}
+.widget-entries,.widget-entries button,.writing-sheet input,.writing-sheet textarea,#task-list,#watch-items,.widget-week{text-transform:none}
+.widget-dock article{position:relative}
+.widget-dock article > button:first-child{max-width:calc(100% - 27px);white-space:normal}
+main .widget-dock .widget-dismiss{position:absolute;top:7px;right:7px;width:23px;height:23px;padding:0;font-size:15px;line-height:1;text-align:center}
+
+#visit-home{position:absolute;z-index:2;left:12px;top:max(12px,env(safe-area-inset-top));min-height:36px;padding:5px 10px;border:1px solid #e6eee073;border-radius:24px;background:#132521e8;color:#fff5e6}
+#visit-home[hidden]{display:none}
+#visit-menu[hidden],.visitor-hud[hidden],#visit-action[hidden],#visit-gate[hidden]{display:none}
+#visit-menu{position:relative;display:grid;justify-items:center;gap:11px;width:min(330px,calc(var(--frame-width) * .88));padding:18px;color:#fff5e6}
+#visit-menu h1{font:32px Baskerville,Georgia,serif;text-align:center;margin:0 0 8px;text-shadow:0 2px 14px #03120f}
+#visit-menu button,.visitor-hud button,.visitor-hud p{border:1px solid #e6eee073;border-radius:32px;background:#142c29bb;color:#fff5e6;padding:10px 14px;backdrop-filter:blur(10px)}
+#visit-menu button{width:100%;min-height:47px;font-size:15px}
+.visitor main{grid-template-rows:minmax(0,1fr)}
+.west-lake-desktop{--frame-width:min(100vw,400dvh);--frame-height:calc(var(--frame-width) / 4)}
+.west-lake-desktop #visit-back{display:none}
+.viewport[data-pointillist]::after{display:none}
+.viewport[data-pointillist] canvas{image-rendering:auto}
+.visitor main>header,.visitor main>footer,.visitor .widget-dock,.visitor .camera-view{display:none!important}
+.visitor .viewport::after{opacity:.24}
+.visitor-hud{position:absolute;inset:0;z-index:3;pointer-events:none;display:none}
+.visitor .visitor-hud{display:block}
+.visitor-hud button{pointer-events:auto;min-height:44px}
+.visit-top{position:absolute;top:max(14px,env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;text-shadow:0 2px 8px #031211}
+#visit-title{font:clamp(16px,calc(var(--frame-width) * .05),30px) Baskerville,Georgia,serif;text-align:center}
+#visit-season{color:#fff0d6}
+.visit-bottom{position:absolute;bottom:max(17px,env(safe-area-inset-bottom));left:10px;right:10px;display:grid;justify-items:center;gap:7px}
+.visit-bottom p{margin:0;text-align:center}
+#visit-action{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#visit-gate{position:absolute;transform:translate(-50%,-25%);white-space:nowrap}
+
+#visit-menu{gap:clamp(7px,calc(var(--frame-height) * .016),15px);max-height:var(--frame-height);overflow:auto}
+#visit-menu button{display:grid;justify-items:center;gap:5px;width:max-content;max-width:100%;padding:0 5px;text-align:center;background:none;border:0;backdrop-filter:none;text-shadow:0 2px 10px #001815}
+.visit-thumb{display:block;width:clamp(52px,calc(var(--frame-height) * .115),110px);aspect-ratio:1;border-radius:50%;border:1px solid #e6eee0a0;background-position:0 0;background-size:200% 200%;box-shadow:0 2px 14px #021716b0}
+#visit-menu button:hover .visit-thumb,#visit-menu button:focus-visible .visit-thumb{border-color:#fff4d1}
+[data-location="stillwater"] .visit-thumb{background-image:url("Stillwater%20Pagoda%20Thumbnail.jpg");background-size:cover;background-position:center 47%}
+[data-location="great-wall"] .visit-thumb{background-image:url("Great%20Wall%20Seasons.png")}
+[data-location="heavens-gate"] .visit-thumb{background-image:url("Heavens%20Gate%20Seasons.png")}
+[data-location="avatar-mountains"] .visit-thumb{background-image:url("Avatar%20Mountains%20Seasons.png")}
+.visitor main #visit-season{border-radius:25px;background:#132521e8;min-width:72px}
+.visitor main #visit-gate{background:#182a26c9;transform:translate(32%,-50%);max-width:calc(var(--frame-width) * .38)}
+#visit-lake-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:5px}
+#visit-lake-controls[hidden],.visit-trace[hidden]{display:none}
+#visit-lake-controls button{padding:7px 10px;font-size:clamp(10px,calc(var(--frame-width) * .03),14px)}
+#visit-lake-controls button:disabled{opacity:.48}
+#visit-lake-controls button[aria-current="step"]{border-color:#ffe5a8;background:#354438ed}
+.visit-trace{position:absolute;left:50%;width:min(calc(var(--frame-width) * .72),280px);transform:translate(-50%,-50%);overflow:visible;filter:drop-shadow(0 2px 3px #0e1925)}
+.visit-trace path{fill:none;stroke:#fff0ca;stroke-width:2.5;stroke-dasharray:5 6;stroke-linecap:round}
+.visit-trace circle{fill:none;stroke:#fff0ca;stroke-width:2.5}
+#visit-wave-trace{top:67%}
+#visit-arc-trace{top:41%}
+#visit-cable-trace{width:60%;height:13%;left:20%;top:58%;transform:none}
+.avatar-spot{width:38px}
+#visit-wall-trace{inset:0;width:100%;height:100%;transform:none;overflow:hidden}
+#visit-wall-trace path{vector-effect:non-scaling-stroke}
+#visit-film{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#080b0c;pointer-events:auto}
+#visit-film[data-inline-gate]{background:transparent}
+#visit-film[data-inline-gate] video{object-fit:cover;opacity:0;transition:opacity .28s ease}
+#visit-film[data-inline-gate][data-playing] video{opacity:1}
+#visit-film[data-gate-lighting] video{transition:none}
+.visitor-hud:has(#visit-film[data-inline-gate][data-playing]) :is(.visit-top,.visit-bottom,#visit-gate){visibility:hidden}
+@media(prefers-reduced-motion:reduce){#visit-film[data-inline-gate] video{transition:none}}
+#visit-film[hidden],#visit-wall-button[hidden]{display:none}
+#visit-film video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#visit-tap-trace{width:36px}
+.visit-refraction{inset:0;pointer-events:none}
+.visit-refraction[hidden]{display:none}
+/* Frosted surfaces leave the pond and porcelain-clear thumbnails visible. */
+#visit-menu{
+ width:min(330px,calc(var(--frame-width) * .83));
+ max-height:calc(var(--frame-height) - 104px);
+ padding:clamp(12px,2dvh,20px) 14px;
+ border:1px solid #e9f6e968;border-radius:30px;
+ background:linear-gradient(145deg,#beded439,#50736d24 44%,#b696aa27);
+ backdrop-filter:blur(13px) saturate(1.16);
+ box-shadow:inset 0 1px 0 #ffffffe0,inset 0 0 12px #d4fbeb1c,0 16px 34px #0012116e;
+}
+#visit-menu h1{font-size:clamp(21px,calc(var(--frame-width) * .079),32px)}
+#visit-menu .visit-thumb{
+ border-color:#f5fff4a6;
+ box-shadow:0 0 0 3px #d5f7e831,0 5px 16px #00151098,inset 0 1px 3px #fff9;
+}
+#visit-menu button:hover .visit-thumb,#visit-menu button:focus-visible .visit-thumb{
+ box-shadow:0 0 0 4px #f2eadc72,0 7px 18px #071613ba;
+}
+.pond-title button,#visit-home,.visitor-hud button,.visitor-hud p{
+ background:linear-gradient(148deg,#f3dfe34a,#72928a33 48%,#182c28be);
+ border-color:#e8ffed80;
+ backdrop-filter:blur(12px) saturate(1.2);
+ box-shadow:inset 0 1px 0 #fff8,inset 0 -1px 4px #d9e9e22e,0 4px 14px #07171370;
+}
+.pond-title button:hover,#visit-home:hover,.visitor-hud button:not(:disabled):hover{
+ background:linear-gradient(148deg,#fff0f260,#82a69754 55%,#213931d3);
+}
+.visitor main #visit-season,.visitor main #visit-gate{
+ background:linear-gradient(148deg,#cbe6dc53,#203c36be);
+}
+#language-picker{position:absolute;right:12px;top:max(12px,env(safe-area-inset-top));z-index:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:152px;padding:3px;border:1px solid #e9f6e98a;border-radius:28px;background:linear-gradient(145deg,#e0f0eb52,#7b9a9733);backdrop-filter:blur(16px) saturate(1.25);box-shadow:inset 0 1px 1px #fffd,0 4px 14px #06161582;isolation:isolate}
+#language-picker[hidden]{display:none}
+#language-picker button{position:relative;min-height:38px;padding:5px 7px;border:1px solid transparent;border-radius:24px;background:transparent;color:#fff7ec;font:inherit}
+#language-picker [aria-pressed="true"]{color:#fff}
+.language-bubble{position:absolute;inset:3px auto 3px 3px;width:calc((100% - 6px)/2);border:1px solid #f4fff0bf;border-radius:26px;background:linear-gradient(150deg,#f6fff877,#cfede349 48%,#96b7ac42);box-shadow:inset 0 1px 3px #fffe,inset 0 -2px 4px #e4fbf172,0 3px 9px #101e1b68;pointer-events:none;transform:translateX(calc(var(--language-position,0)*100%))}
+html[lang="zh-CN"] body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+html[lang="zh-CN"] .pond-title p,html[lang="zh-CN"] #visit-menu h1,html[lang="zh-CN"] #visit-title{font-family:"Songti SC","Noto Serif CJK SC","SimSun",serif}
+ .visitor main #visit-gate.gate-marker{transform:translate(-50%,-50%);width:44px;height:44px;padding:0;border:0;background:transparent;box-shadow:none;backdrop-filter:none}
+.gate-marker::before,.gate-marker::after{content:"";position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);border-radius:50%}
+.gate-marker::before{width:24px;height:24px;border:1px solid #fff1c7;box-shadow:0 0 10px #392819}
+.gate-marker::after{width:6px;height:6px;background:#fff4ce;box-shadow:0 0 8px #ffdc8c}
+#visit-film-undo{position:absolute;z-index:1;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap}
+#visit-film:not([data-inline-gate]) #visit-film-undo{display:none}

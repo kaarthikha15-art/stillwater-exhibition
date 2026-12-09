@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>still.water — Four Seasons</title>
+<link rel="stylesheet" href="styles.css">
+<main hidden>
+<header><h1 id="scene-label">&gt; west-lake.js</h1><div class="display-controls"><div class="readout" id="readout"></div><button id="fullscreen-toggle" type="button" aria-label="Enter fullscreen" hidden>⛶</button></div></header>
+<div class="viewport">
+<canvas aria-label="A changing mountain lake with a pagoda and moon bridge"></canvas>
+<canvas id="air-ink" aria-hidden="true"></canvas>
+<span id="pen-cursor" aria-hidden="true" hidden></span>
+<div class="camera-view" hidden><video muted playsinline aria-label="Mirrored camera preview"></video><img id="relay-thumbnail" alt="Mirrored live camera thumbnail" hidden><span class="finger" hidden></span></div>
+<aside class="widget-dock" aria-label="Open widgets">
+ <article id="clock-widget" hidden><button data-panel="clock-panel">Timer &amp; alarm</button><strong id="clock-widget-value" role="timer">Ready</strong></article>
+ <article id="calendar-widget" hidden><button data-panel="calendar-panel">Calendar</button><strong id="calendar-widget-date"></strong><ul class="widget-week" id="calendar-widget-value"></ul></article>
+ <article id="music-widget" hidden><button data-panel="music-panel">Music</button><span id="music-widget-hint">Add a Spotify link</span><iframe id="music-player" title="Spotify player" allow="autoplay; encrypted-media; picture-in-picture" hidden></iframe></article>
+ <article id="journal-widget" hidden><button data-writing="journal">Journal</button><div class="widget-entries" id="journal-widget-entries"></div></article>
+ <article id="poetry-widget" hidden><button data-writing="poetry">Poetry</button><div class="widget-entries" id="poetry-widget-entries"></div></article>
+ <article id="reading-widget" hidden><button data-panel="reading-panel">Reading</button><div class="widget-entries" id="reading-widget-entries"></div></article>
+ <article id="watch-widget" hidden><button data-panel="watch-panel">Watchlist</button><ul class="widget-week" id="watch-widget-list"></ul></article>
+</aside>
+<div class="visitor-hud">
+ <div class="visit-top"><button id="visit-back" type="button">← locations</button><strong id="visit-title"></strong><button id="visit-season" type="button" aria-label="Change season"></button></div>
+ <button id="visit-gate" type="button" hidden>night mode on?</button>
+ <svg id="visit-wave-trace" class="visit-trace" viewBox="0 0 240 94" aria-hidden="true" hidden><path d="M8 47 C46 47 46 9 64 9 S98 47 120 47 S157 85 176 85 S211 47 232 47"/><circle cx="8" cy="47" r="4"/></svg>
+ <svg id="visit-arc-trace" class="visit-trace" viewBox="0 0 240 104" aria-hidden="true" hidden><path d="M8 96 C47 -17 193 -17 232 96"/><circle cx="8" cy="96" r="4"/></svg>
+ <svg id="visit-tap-trace" class="visit-trace" viewBox="0 0 36 36" aria-hidden="true" hidden><circle cx="18" cy="18" r="13"/><circle cx="18" cy="18" r="3"/></svg>
+ <svg id="visit-wall-trace" class="visit-trace" aria-hidden="true" hidden><path/></svg>
+ <div id="visit-film" tabindex="-1" hidden>
+  <video playsinline webkit-playsinline disablepictureinpicture disableremoteplayback preload="none" aria-label="Great Wall construction animation"></video>
+  <button id="visit-film-undo" type="button">undo</button>
+ </div>
+ <svg id="visit-cable-trace" class="visit-trace" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" hidden><path d="M0 0L100 100" vector-effect="non-scaling-stroke"/></svg>
+ <svg class="visit-trace avatar-spot" style="left:27%;top:34%" viewBox="0 0 38 38" aria-hidden="true" hidden><circle cx="19" cy="19" r="13"/><circle cx="19" cy="19" r="3"/></svg>
+ <svg class="visit-trace avatar-spot" style="left:71%;top:43%" viewBox="0 0 38 38" aria-hidden="true" hidden><circle cx="19" cy="19" r="13"/><circle cx="19" cy="19" r="3"/></svg>
+ <svg class="visit-trace avatar-spot" style="left:45%;top:50%" viewBox="0 0 38 38" aria-hidden="true" hidden><circle cx="19" cy="19" r="13"/><circle cx="19" cy="19" r="3"/></svg>
+ <div class="visit-bottom"><p id="visit-instruction" role="status"></p><button id="visit-wall-button" type="button" hidden>see how it was built</button><div id="visit-lake-controls" aria-label="West Lake animations" hidden><button type="button" data-lake-step="1">boat &amp; flowers</button><button type="button" data-lake-step="2">moon bridge</button><button type="button" data-lake-step="3">light pagoda</button><button type="button" id="visit-lake-undo">undo</button></div><div id="visit-action" hidden><button type="button" data-effect="cableAt"></button><button type="button" data-effect="flyersAt"></button></div></div>
+</div>
+</div>
+<footer>
+<div class="command-line">
+<button id="pond-home" type="button">⌂ Home</button>
+<button id="clock-button" type="button" data-panel="clock-panel">Timer</button>
+<button type="button" data-panel="calendar-panel">Calendar</button>
+<button type="button" data-panel="music-panel">Music</button>
+<button type="button" data-writing="journal">Journal</button>
+<button type="button" data-writing="poetry">Poetry</button>
+<button type="button" data-panel="reading-panel">I’m reading a book</button>
+<button type="button" data-panel="watch-panel">Watchlist</button>
+<label class="scene-control">Scenery <select id="scenery">
+<option value="stillwater">West Lake</option>
+<option value="great-wall">Great Wall</option>
+<option value="heavens-gate">Heaven’s Gate</option>
+<option value="avatar-mountains">Avatar Mountains</option>
+</select></label>
+<button id="camera-toggle" type="button" aria-pressed="false" aria-label="Allow camera">allow camera</button>
+<button id="air-mode" type="button" aria-pressed="false" aria-label="Air writing">air write</button>
+<span class="ink-controls" hidden>
+<button id="undo-ink" type="button" aria-label="Undo last stroke">undo</button>
+<button id="clear-ink" type="button" aria-label="Clear writing">clear</button>
+</span>
+<nav aria-label="Seasons"></nav>
+</div>
+<p id="camera-status" role="status"></p>
+<p class="hint">← →  drag or use arrow keys</p>
+</footer>
+<dialog class="glass-panel" id="clock-panel">
+ <form method="dialog" class="panel-head"><h2>Timer &amp; alarm</h2><button aria-label="Close timer">×</button></form>
+ <form id="clock-form">
+  <label>Mode <select id="clock-mode"><option value="timer">Countdown</option><option value="alarm">Alarm</option></select></label>
+  <label id="minutes-field">Minutes <input id="clock-minutes" type="number" min="0.1" max="1440" step="0.1" value="25" required></label>
+  <label id="alarm-field" hidden>Alarm time <input id="clock-alarm" type="time" disabled required></label>
+  <div class="glass-row"><button type="submit">Save &amp; start</button><button id="stop-clock" type="button">Cancel</button></div>
+ </form>
+</dialog>
+<dialog class="glass-panel" id="calendar-panel">
+ <form method="dialog" class="panel-head"><h2>Calendar &amp; to-dos</h2><button aria-label="Close calendar">×</button></form>
+ <div class="glass-row calendar-nav"><button id="previous-month" aria-label="Previous month">‹</button><span id="month-name"></span><button id="next-month" aria-label="Next month">›</button></div>
+ <div class="calendar-grid" id="calendar-days"></div>
+ <p id="task-date"></p>
+ <form id="task-form" class="glass-row"><input aria-label="New task" placeholder="Add a to-do" maxlength="160" required><button>Add</button></form>
+ <ul id="task-list"></ul>
+</dialog>
+<dialog class="glass-panel" id="music-panel">
+ <form method="dialog" class="panel-head"><h2>Music</h2><button aria-label="Close music">×</button></form>
+ <form id="music-form"><label>Spotify track, album, or playlist link <input type="url" placeholder="https://open.spotify.com/track/…" required></label><button>Load player</button></form>
+ <p id="music-status" role="status"></p>
+ <a href="https://open.spotify.com/search" target="_blank" rel="noopener noreferrer">Find music on Spotify ↗</a>
+</dialog>
+<dialog class="glass-panel writing-panel" id="writing-panel" aria-labelledby="writing-heading">
+ <form method="dialog" class="panel-head"><h2 id="writing-heading">Journal</h2><button aria-label="Close writing">×</button></form>
+ <div class="glass-row"><select id="writing-entries" aria-label="Saved entries"></select><button id="new-writing" type="button">+ New entry</button></div>
+ <form id="writing-form">
+  <div class="glass-row"><label>Paper <select id="writing-paper"><option value="ivory">Ivory</option><option value="vintage">Vintage</option><option value="rose">Rose</option><option value="sage">Sage</option><option value="lilac">Lilac</option></select></label><button>Save</button></div>
+  <div class="writing-sheet" id="writing-sheet">
+   <input id="writing-title" aria-label="Title" placeholder="Title" maxlength="100">
+   <textarea id="writing-body" aria-label="Writing" placeholder="Begin here…" rows="12"></textarea>
+  </div>
+ </form>
+ <p id="writing-status" role="status"></p>
+</dialog>
+<dialog class="glass-panel" id="reading-panel" aria-labelledby="reading-heading">
+ <form method="dialog" class="panel-head"><h2 id="reading-heading">I’m reading a book</h2><button aria-label="Close reading">×</button></form>
+ <div class="glass-row"><select id="book-entries" aria-label="Saved entries"></select><button id="new-book" type="button">+ New book</button></div>
+ <form id="reading-form">
+  <label>Book title <input id="book-title" maxlength="100" required></label>
+  <label>Current page <input id="book-page" type="number" min="1" step="1" placeholder="1"></label>
+  <button>Save progress</button>
+ </form>
+ <p id="reading-status" role="status"></p>
+</dialog>
+<dialog class="glass-panel" id="watch-panel" aria-labelledby="watch-heading">
+ <form method="dialog" class="panel-head"><h2 id="watch-heading">Watchlist</h2><button aria-label="Close watchlist">×</button></form>
+ <form id="watch-form" class="glass-row"><input aria-label="Film or show title" placeholder="Film or show title" maxlength="120" required><button>Add</button></form>
+ <ul id="watch-items"></ul>
+</dialog>
+</main>
+<section class="pond-intro" aria-labelledby="pond-heading">
+<canvas id="intro-water" aria-hidden="true"></canvas>
+<div id="language-picker" role="group" aria-label="中文 / English">
+ <span class="language-bubble" aria-hidden="true"></span>
+ <button type="button" data-language="zh-CN" lang="zh-CN" aria-pressed="false">中文</button>
+ <button type="button" data-language="en" lang="en" aria-pressed="false">English</button>
+</div>
+<div class="pond-title">
+<h1 id="pond-heading">stillwater</h1>
+<p>ready to <em>swipe</em> thru china?</p>
+<button id="enter-pond" type="button">Start using <span aria-hidden="true">→</span></button>
+</div>
+<button id="visit-home" type="button" hidden>← home</button>
+<div id="visit-menu" hidden>
+ <h1>where do you want to go?</h1>
+ <button data-location="stillwater"><span class="visit-thumb" aria-hidden="true"></span>west lake</button>
+ <button data-location="great-wall"><span class="visit-thumb" aria-hidden="true"></span>great wall of china</button>
+ <button data-location="heavens-gate"><span class="visit-thumb" aria-hidden="true"></span>heaven’s gate</button>
+ <button data-location="avatar-mountains"><span class="visit-thumb" aria-hidden="true"></span>avatar mountains</button>
+</div>
+</section>
+<script src="west-lake.js"></script>
+</html>
